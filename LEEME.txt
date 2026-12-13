@@ -1,0 +1,20 @@
+PLANAZO - Prototipo de plataforma digital de eventos
+Proyecto de Especialidad - AIEP, sede Bellavista
+Integrantes: Renato Caroca y Felipe Maliqueo. Tecnico externo: Jesus Perez.
+
+CONTENIDO
+- index.html          Estructura de la aplicacion (version de tres archivos).
+- styles.css          Diseno visual y adaptacion a celular.
+- script.js           Logica: registro/login simulados, buscador con filtros,
+                      confirmacion de asistencia y privacidad.
+- planazo_prototipo.html  Misma aplicacion en un solo archivo.
+
+COMO EJECUTARLO
+1. Descomprimir la carpeta, manteniendo juntos index.html, styles.css y script.js.
+2. Abrir index.html con un navegador (Chrome, Edge o Firefox). No requiere servidor ni instalacion.
+3. Para probar: filtrar por ubicacion, fecha o categoria; crear una cuenta; confirmar asistencia a un evento.
+
+NOTAS
+- Prototipo academico: los 8 eventos son de ejemplo y los datos de usuario se guardan solo en el navegador (localStorage).
+- No ingresar contrasenas reales.
+- Version final (proyectada): servidor, base de datos y servicio de mapas.

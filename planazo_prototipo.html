@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Plataforma digital para descubrir eventos locales y compartir asistencia con privacidad.">
+  <title>Planazo — Descubre qué hacer</title>
+  <style>
+    /* =========================
+       1. Variables y estilos base
+       ========================= */
+    :root {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --text: #17182b;
+      --muted: #74778b;
+      --primary: #6c4df6;
+      --primary-dark: #5638df;
+      --accent: #ff6b8a;
+      --border: #e8e9f1;
+      --success: #16865b;
+      --shadow: 0 12px 35px rgba(35, 31, 75, .08);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background: var(--bg);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .container { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+
+    /* =========================
+       2. Barra de navegación
+       ========================= */
+    .topbar {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(255,255,255,.92);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+    }
+    .nav {
+      min-height: 74px; display: flex; align-items: center;
+      justify-content: space-between; gap: 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 1.35rem; font-weight: 850; letter-spacing: -.7px; }
+    .brand-mark {
+      display: grid; place-items: center; width: 38px; height: 38px;
+      color: white; border-radius: 12px; background: linear-gradient(135deg, var(--primary), #a34ef2);
+      box-shadow: 0 6px 15px rgba(108,77,246,.25);
+    }
+    .brand span:last-child { color: var(--primary); }
+    .nav-right { display: flex; align-items: center; gap: 12px; }
+    .user-label { color: var(--muted); font-size: .9rem; }
+    .btn {
+      border: 0; border-radius: 12px; padding: 11px 17px; font-weight: 700;
+      transition: transform .15s, background .15s, box-shadow .15s;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { color: #fff; background: var(--primary); box-shadow: 0 7px 16px rgba(108,77,246,.2); }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-light { color: var(--text); background: #f0efff; }
+    .btn-outline { color: var(--primary); background: white; border: 1px solid #d9d2ff; }
+    .btn-small { padding: 8px 12px; font-size: .85rem; }
+
+    /* =========================
+       3. Encabezado principal
+       ========================= */
+    .hero {
+      margin-top: 30px; padding: 42px; border-radius: 26px; color: white;
+      background: radial-gradient(circle at 85% 15%, rgba(255,255,255,.24), transparent 25%),
+                  linear-gradient(115deg, #5638df 0%, #7957f5 58%, #a65ce8 100%);
+      overflow: hidden; position: relative;
+    }
+    .hero:after {
+      content: "✦"; position: absolute; right: 8%; bottom: -48px;
+      font-size: 220px; line-height: 1; color: rgba(255,255,255,.09);
+    }
+    .eyebrow { font-size: .78rem; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; opacity: .8; }
+    .hero h1 { max-width: 620px; margin: 12px 0; font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.06; letter-spacing: -1.8px; }
+    .hero p { max-width: 560px; margin: 0; color: rgba(255,255,255,.86); line-height: 1.65; }
+    .hero-note { display: inline-flex; align-items: center; gap: 8px; margin-top: 22px; font-size: .88rem; font-weight: 650; }
+
+    /* =========================
+       4. Buscador y filtros
+       ========================= */
+    .search-panel {
+      position: relative; z-index: 1; margin: -24px auto 34px; padding: 20px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+    }
+    .filters { display: grid; grid-template-columns: 1.7fr 1fr 1fr 1fr auto; gap: 12px; align-items: end; }
+    .field label { display: block; margin: 0 0 7px 2px; color: var(--muted); font-size: .78rem; font-weight: 750; }
+    .field input, .field select {
+      width: 100%; min-height: 46px; padding: 0 13px; color: var(--text);
+      border: 1px solid var(--border); border-radius: 11px; outline: none; background: #fff;
+    }
+    .field input:focus, .field select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(108,77,246,.1); }
+    .search-input-wrap { position: relative; }
+    .search-input-wrap span { position: absolute; top: 12px; left: 13px; color: var(--muted); }
+    .search-input-wrap input { padding-left: 40px; }
+
+    /* =========================
+       5. Listado y tarjetas de eventos
+       ========================= */
+    .section-heading { display: flex; justify-content: space-between; align-items: end; gap: 12px; margin: 0 0 18px; }
+    .section-heading h2 { margin: 0; font-size: 1.55rem; letter-spacing: -.6px; }
+    .section-heading p { margin: 5px 0 0; color: var(--muted); font-size: .9rem; }
+    .result-count { color: var(--muted); font-size: .88rem; }
+    .event-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; padding-bottom: 54px; }
+    .event-card {
+      min-width: 0; overflow: hidden; background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); box-shadow: 0 5px 20px rgba(35,31,75,.035);
+      transition: transform .2s, box-shadow .2s;
+    }
+    .event-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+    .event-art {
+      min-height: 145px; padding: 17px; display: flex; align-items: flex-start; justify-content: space-between;
+      color: white; position: relative; overflow: hidden;
+    }
+    .event-art:after { content: ""; position: absolute; width: 180px; height: 180px; border: 1px solid rgba(255,255,255,.22); border-radius: 50%; right: -35px; bottom: -105px; box-shadow: 0 0 0 18px rgba(255,255,255,.06), 0 0 0 38px rgba(255,255,255,.04); }
+    .art-party { background: linear-gradient(135deg, #fa6689, #9b4ce0); }
+    .art-culture { background: linear-gradient(135deg, #268eae, #6559dc); }
+    .art-bar { background: linear-gradient(135deg, #ed9a43, #e85d73); }
+    .art-live { background: linear-gradient(135deg, #1d9b83, #4d6be7); }
+    .category-pill { position: relative; z-index: 1; padding: 7px 10px; background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.25); border-radius: 30px; font-size: .75rem; font-weight: 750; backdrop-filter: blur(5px); }
+    .event-emoji { position: relative; z-index: 1; font-size: 2.7rem; filter: drop-shadow(0 5px 8px rgba(0,0,0,.15)); }
+    .event-content { padding: 18px; }
+    .event-date { color: var(--primary); font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; }
+    .event-content h3 { margin: 7px 0 9px; font-size: 1.13rem; letter-spacing: -.3px; }
+    .event-location { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .87rem; }
+    .event-description { min-height: 42px; margin: 12px 0; color: #666a7c; font-size: .88rem; line-height: 1.5; }
+    .friends { display: flex; align-items: center; gap: 8px; min-height: 34px; margin: 13px 0; padding-top: 12px; border-top: 1px solid var(--border); }
+    .avatars { display: flex; padding-left: 3px; }
+    .avatar { display: grid; place-items: center; width: 27px; height: 27px; margin-left: -4px; color: #fff; background: #8b78e8; border: 2px solid white; border-radius: 50%; font-size: .65rem; font-weight: 800; }
+    .avatar:nth-child(2) { background: #e77b9b; }
+    .avatar:nth-child(3) { background: #46a99a; }
+    .friends-text { color: var(--muted); font-size: .78rem; }
+    .card-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .privacy-hint { color: var(--muted); font-size: .72rem; }
+    .attending { color: var(--success); background: #e8f7f0; }
+    .empty-state { grid-column: 1/-1; padding: 48px 20px; text-align: center; background: white; border: 1px dashed #d9d8e6; border-radius: var(--radius); }
+    .empty-state strong { display: block; margin-bottom: 7px; font-size: 1.1rem; }
+    .empty-state p { margin: 0; color: var(--muted); }
+
+    /* =========================
+       6. Modal de autenticación
+       ========================= */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; z-index: 30; padding: 18px;
+      align-items: center; justify-content: center; background: rgba(20,18,43,.55);
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: min(440px, 100%); padding: 26px; background: white; border-radius: 22px;
+      box-shadow: 0 25px 70px rgba(0,0,0,.2); animation: appear .18s ease-out;
+    }
+    @keyframes appear { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+    .modal-top { display: flex; justify-content: space-between; align-items: center; }
+    .modal h2 { margin: 0; font-size: 1.45rem; }
+    .close-btn { border: 0; background: #f2f1f8; width: 34px; height: 34px; border-radius: 50%; font-size: 1.1rem; }
+    .modal-intro { margin: 9px 0 20px; color: var(--muted); font-size: .9rem; line-height: 1.5; }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 4px; margin-bottom: 18px; background: #f3f2f9; border-radius: 12px; }
+    .auth-tab { padding: 9px; border: 0; border-radius: 9px; color: var(--muted); background: transparent; font-weight: 750; }
+    .auth-tab.active { color: var(--primary); background: white; box-shadow: 0 2px 7px rgba(0,0,0,.06); }
+    .auth-form .field { margin-bottom: 14px; }
+    .auth-form .field input { min-height: 45px; }
+    .privacy-check { display: flex; align-items: flex-start; gap: 10px; margin: 15px 0 18px; color: #55596d; font-size: .83rem; line-height: 1.45; }
+    .privacy-check input { width: 17px; height: 17px; margin-top: 2px; accent-color: var(--primary); flex: 0 0 auto; }
+    .auth-form .btn { width: 100%; min-height: 46px; }
+    .demo-note { margin: 14px 0 0; padding: 10px; color: #68647f; background: #f7f5ff; border-radius: 10px; font-size: .77rem; line-height: 1.45; }
+    .toast { position: fixed; z-index: 50; right: 20px; bottom: 20px; max-width: min(360px, calc(100% - 40px)); padding: 13px 17px; color: white; background: #24213b; border-radius: 12px; box-shadow: var(--shadow); opacity: 0; transform: translateY(12px); pointer-events: none; transition: .2s; font-size: .88rem; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    footer { padding: 24px 0 35px; color: var(--muted); border-top: 1px solid var(--border); font-size: .8rem; }
+    footer strong { color: var(--text); }
+
+    /* =========================
+       7. Adaptación a pantallas
+       ========================= */
+    @media (max-width: 900px) {
+      .filters { grid-template-columns: repeat(2, 1fr); }
+      .filters .field:first-child { grid-column: 1/-1; }
+      .filters .btn { min-height: 46px; }
+      .event-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .container { width: min(100% - 26px, 520px); }
+      .nav { min-height: 65px; }
+      .brand { font-size: 1.18rem; }
+      .user-label { display: none; }
+      .hero { margin-top: 18px; padding: 29px 23px 35px; border-radius: 21px; }
+      .hero h1 { letter-spacing: -1px; }
+      .search-panel { margin-top: -17px; padding: 15px; }
+      .filters { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .filters .field:first-child { grid-column: 1/-1; }
+      .filters .btn { grid-column: 1/-1; }
+      .event-grid { grid-template-columns: 1fr; gap: 14px; }
+      .event-art { min-height: 125px; }
+      .section-heading { align-items: flex-start; flex-direction: column; }
+      .modal { padding: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Navegación: muestra el estado de sesión y permite entrar o salir. -->
+  <header class="topbar">
+    <div class="container nav">
+      <div class="brand"><span class="brand-mark">✦</span> plan<span>azo</span></div>
+      <div class="nav-right">
+        <span class="user-label" id="userLabel">Descubre panoramas cerca de ti</span>
+        <button class="btn btn-primary btn-small" id="authButton" type="button">Iniciar sesión</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Presentación del proyecto -->
+    <section class="hero">
+      <div class="eyebrow">Tu próxima historia comienza aquí</div>
+      <h1>Menos buscar.<br>Más salir.</h1>
+      <p>Descubre fiestas, actividades culturales y lugares para disfrutar. Encuentra panoramas y comparte tus planes con tus amigos, siempre con el control de tu privacidad.</p>
+      <div class="hero-note">✦ Eventos locales · Amigos · Privacidad</div>
+    </section>
+
+    <!-- Proceso crítico: búsqueda y filtros combinables -->
+    <section class="search-panel" aria-label="Buscar y filtrar eventos">
+      <div class="filters">
+        <div class="field">
+          <label for="searchInput">¿Qué estás buscando?</label>
+          <div class="search-input-wrap">
+            <span>⌕</span>
+            <input id="searchInput" type="search" placeholder="Ej. música, fiesta, exposición...">
+          </div>
+        </div>
+        <div class="field">
+          <label for="locationFilter">Ubicación</label>
+          <select id="locationFilter">
+            <option value="">Todas las ubicaciones</option>
+            <option value="Bellavista">Bellavista</option>
+            <option value="Providencia">Providencia</option>
+            <option value="Lastarria">Lastarria</option>
+            <option value="Centro">Centro de Santiago</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="dateFilter">Fecha</label>
+          <input id="dateFilter" type="date" aria-label="Filtrar por fecha">
+        </div>
+        <div class="field">
+          <label for="categoryFilter">Categoría</label>
+          <select id="categoryFilter">
+            <option value="">Todas</option>
+            <option value="Fiestas">Fiestas</option>
+            <option value="Cultural">Cultural</option>
+            <option value="Bares">Bares</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" id="clearFilters" type="button">Limpiar</button>
+      </div>
+    </section>
+
+    <!-- Las tarjetas se generan desde el arreglo de eventos en JavaScript. -->
+    <section aria-labelledby="eventsTitle">
+      <div class="section-heading">
+        <div>
+          <h2 id="eventsTitle">Eventos para descubrir</h2>
+          <p>Ideas para salir, conocer lugares y compartir.</p>
+        </div>
+        <span class="result-count" id="resultCount" aria-live="polite"></span>
+      </div>
+      <div class="event-grid" id="eventGrid"></div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <strong>Planazo</strong> · Prototipo académico de Plataforma Digital de Eventos.<br>
+      Proyecto de Especialidad — Renato Caroca y Felipe Maliqueo · Técnico externo: Jesús Pérez.
+      <p>La información y las cuentas de este prototipo son demostrativas. No constituye una plataforma de producción ni implementa almacenamiento seguro de datos personales.</p>
+    </div>
+  </footer>
+
+  <!-- Modal reutilizable para registro e inicio de sesión -->
+  <div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="modal">
+      <div class="modal-top">
+        <h2 id="authTitle">¡Qué bueno verte!</h2>
+        <button class="close-btn" id="closeModal" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <p class="modal-intro" id="authIntro">Inicia sesión para confirmar tu asistencia y compartir tus planes.</p>
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="loginTab" type="button">Iniciar sesión</button>
+        <button class="auth-tab" id="registerTab" type="button">Crear cuenta</button>
+      </div>
+      <form class="auth-form" id="authForm">
+        <div class="field" id="nameField" hidden>
+          <label for="nameInput">Nombre</label>
+          <input id="nameInput" type="text" placeholder="Tu nombre" autocomplete="name">
+        </div>
+        <div class="field">
+          <label for="emailInput">Correo electrónico</label>
+          <input id="emailInput" type="email" placeholder="nombre@correo.com" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label for="passwordInput">Contraseña</label>
+          <input id="passwordInput" type="password" placeholder="Mínimo 6 caracteres" minlength="6" autocomplete="current-password" required>
+        </div>
+        <label class="privacy-check" id="privacyOption" hidden>
+          <input id="privacyInput" type="checkbox" checked>
+          <span>Permitir que mis amigos vean los eventos a los que confirmaré asistencia. Puedes cambiar esta preferencia en cualquier momento.</span>
+        </label>
+        <button class="btn btn-primary" id="submitAuth" type="submit">Entrar a Planazo</button>
+      </form>
+      <div class="demo-note">Prototipo demostrativo: los datos se guardan únicamente en este navegador mediante localStorage. No ingreses contraseñas reales.</div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* =========================================================
+       1. Datos de demostración
+       En una versión real, estos datos vendrían desde una API.
+       ========================================================= */
+    const events = [
+      {
+        id: 1, title: "Noche de Neón", place: "Club Subterráneo", location: "Bellavista",
+        date: "2026-12-05", category: "Fiestas", emoji: "🎧", art: "art-party",
+        description: "Una noche de música electrónica, luces y nuevos encuentros.",
+        friends: [{ name: "Camila", visible: true }, { name: "Diego", visible: true }, { name: "Sofía", visible: false }]
+      },
+      {
+        id: 2, title: "Feria de Ilustración", place: "Patio Bellavista", location: "Bellavista",
+        date: "2026-12-06", category: "Cultural", emoji: "🎨", art: "art-culture",
+        description: "Conoce artistas locales, ilustraciones y emprendimientos creativos.",
+        friends: [{ name: "Martín", visible: true }, { name: "Vale", visible: true }]
+      },
+      {
+        id: 3, title: "Atardecer en la Terraza", place: "Terraza Central", location: "Providencia",
+        date: "2026-12-07", category: "Bares", emoji: "🍹", art: "art-bar",
+        description: "Música suave, coctelería y una vista especial de la ciudad.",
+        friends: [{ name: "Javi", visible: false }]
+      },
+      {
+        id: 4, title: "Festival de Bandas", place: "Centro Cultural", location: "Centro",
+        date: "2026-12-12", category: "Cultural", emoji: "🎸", art: "art-live",
+        description: "Bandas emergentes en vivo durante toda la tarde.",
+        friends: [{ name: "Anto", visible: true }, { name: "Nico", visible: true }, { name: "Fran", visible: true }]
+      },
+      {
+        id: 5, title: "Fiesta Retro 2000", place: "Sala Prisma", location: "Bellavista",
+        date: "2026-12-13", category: "Fiestas", emoji: "🪩", art: "art-party",
+        description: "Los clásicos de los 2000 en una pista para cantar y bailar.",
+        friends: []
+      },
+      {
+        id: 6, title: "Cine al Aire Libre", place: "Parque de las Esculturas", location: "Providencia",
+        date: "2026-12-14", category: "Cultural", emoji: "🎬", art: "art-culture",
+        description: "Una función bajo las estrellas para disfrutar en comunidad.",
+        friends: [{ name: "Josefa", visible: true }]
+      },
+      {
+        id: 7, title: "Ruta de Bares", place: "Barrio Lastarria", location: "Lastarria",
+        date: "2026-12-19", category: "Bares", emoji: "🥂", art: "art-bar",
+        description: "Descubre distintos espacios y sabores del barrio.",
+        friends: [{ name: "Tomás", visible: true }]
+      },
+      {
+        id: 8, title: "Sesión Indie en Vivo", place: "Sala Horizonte", location: "Centro",
+        date: "2026-12-20", category: "Fiestas", emoji: "🎤", art: "art-live",
+        description: "Una sesión íntima con artistas de la escena independiente.",
+        friends: [{ name: "Pía", visible: false }, { name: "Benja", visible: true }]
+      }
+    ];
+
+    /* =========================================================
+       2. Estado de la aplicación y persistencia local simulada
+       ========================================================= */
+    let currentUser = JSON.parse(localStorage.getItem("planazoUser") || "null");
+    let attendingIds = JSON.parse(localStorage.getItem("planazoAttendance") || "[]");
+    let authMode = "login";
+
+    const eventGrid = document.getElementById("eventGrid");
+    const resultCount = document.getElementById("resultCount");
+    const authModal = document.getElementById("authModal");
+    const authButton = document.getElementById("authButton");
+
+    function saveUser() {
+      localStorage.setItem("planazoUser", JSON.stringify(currentUser));
+    }
+
+    function saveAttendance() {
+      localStorage.setItem("planazoAttendance", JSON.stringify(attendingIds));
+    }
+
+    /* Formatea la fecha para mostrarla de manera legible en español. */
+    function formatDate(dateString) {
+      return new Date(dateString + "T12:00:00").toLocaleDateString("es-CL", {
+        weekday: "short", day: "numeric", month: "short"
+      });
+    }
+
+    /* =========================================================
+       3. Privacidad y renderizado de eventos
+       Solo se muestran nombres de amigos que hayan permitido
+       compartir su asistencia. La privacidad del usuario actual
+       controla si su propia asistencia se publica a sus amigos.
+       ========================================================= */
+    function getVisibleFriends(event) {
+      return event.friends.filter(friend => friend.visible);
+    }
+
+    function renderEvents() {
+      const query = document.getElementById("searchInput").value.trim().toLowerCase();
+      const location = document.getElementById("locationFilter").value;
+      const date = document.getElementById("dateFilter").value;
+      const category = document.getElementById("categoryFilter").value;
+
+      const filteredEvents = events.filter(event => {
+        const matchesQuery = !query ||
+          `${event.title} ${event.place} ${event.location} ${event.description}`.toLowerCase().includes(query);
+        const matchesLocation = !location || event.location === location;
+        const matchesDate = !date || event.date === date;
+        const matchesCategory = !category || event.category === category;
+        return matchesQuery && matchesLocation && matchesDate && matchesCategory;
+      });
+
+      resultCount.textContent = `${filteredEvents.length} ${filteredEvents.length === 1 ? "evento encontrado" : "eventos encontrados"}`;
+
+      if (filteredEvents.length === 0) {
+        eventGrid.innerHTML = `
+          <div class="empty-state">
+            <strong>No encontramos eventos con esos filtros</strong>
+            <p>Prueba con otra ubicación, fecha o categoría.</p>
+          </div>`;
+        return;
+      }
+
+      eventGrid.innerHTML = filteredEvents.map(event => {
+        const visibleFriends = getVisibleFriends(event);
+        const isAttending = attendingIds.includes(event.id);
+        const friendNames = visibleFriends.slice(0, 3).map(friend =>
+          `<span class="avatar" title="${friend.name}">${friend.name.charAt(0)}</span>`
+        ).join("");
+        const friendsMessage = visibleFriends.length
+          ? `${visibleFriends.length} ${visibleFriends.length === 1 ? "amigo" : "amigos"} asistirán`
+          : "Aún no hay amigos visibles";
+
+        // No se revela la asistencia del usuario si desactivó la opción de privacidad.
+        const ownPrivacyMessage = isAttending && currentUser && !currentUser.shareAttendance
+          ? "Tu asistencia es privada"
+          : "";
+
+        return `
+          <article class="event-card">
+            <div class="event-art ${event.art}">
+              <span class="category-pill">${event.category}</span>
+              <span class="event-emoji" aria-hidden="true">${event.emoji}</span>
+            </div>
+            <div class="event-content">
+              <div class="event-date">${formatDate(event.date)}</div>
+              <h3>${event.title}</h3>
+              <div class="event-location"><span>⌖</span> ${event.place} · ${event.location}</div>
+              <p class="event-description">${event.description}</p>
+              <div class="friends">
+                <div class="avatars">${friendNames}</div>
+                <span class="friends-text">${friendsMessage}</span>
+              </div>
+              <div class="card-actions">
+                <button class="btn btn-small ${isAttending ? "attending" : "btn-primary"}"
+                        type="button" data-event-id="${event.id}">
+                  ${isAttending ? "✓ Asistiré" : "Asistiré"}
+                </button>
+                <span class="privacy-hint">${ownPrivacyMessage || "🔒 Tú controlas tu privacidad"}</span>
+              </div>
+            </div>
+          </article>`;
+      }).join("");
+    }
+
+    /* =========================================================
+       4. Registro e inicio de sesión simulados
+       En producción se requiere backend, hash de contraseñas,
+       validación de identidad y controles de seguridad.
+       ========================================================= */
+    function openAuthModal(mode = "login") {
+      setAuthMode(mode);
+      authModal.classList.add("open");
+    }
+
+    function closeAuthModal() {
+      authModal.classList.remove("open");
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      const registering = mode === "register";
+      document.getElementById("loginTab").classList.toggle("active", !registering);
+      document.getElementById("registerTab").classList.toggle("active", registering);
+      document.getElementById("nameField").hidden = !registering;
+      document.getElementById("privacyOption").hidden = !registering;
+      document.getElementById("authTitle").textContent = registering ? "Crea tu cuenta" : "¡Qué bueno verte!";
+      document.getElementById("authIntro").textContent = registering
+        ? "Únete para descubrir eventos y decidir cómo compartir tus planes."
+        : "Inicia sesión para confirmar tu asistencia y compartir tus planes.";
+      document.getElementById("submitAuth").textContent = registering ? "Crear cuenta" : "Entrar a Planazo";
+    }
+
+    function updateNavigation() {
+      if (currentUser) {
+        document.getElementById("userLabel").textContent = `Hola, ${currentUser.name}`;
+        authButton.textContent = "Cerrar sesión";
+      } else {
+        document.getElementById("userLabel").textContent = "Descubre panoramas cerca de ti";
+        authButton.textContent = "Iniciar sesión";
+      }
+    }
+
+    document.getElementById("authForm").addEventListener("submit", event => {
+      event.preventDefault();
+      const email = document.getElementById("emailInput").value.trim().toLowerCase();
+      const password = document.getElementById("passwordInput").value;
+      const registering = authMode === "register";
+
+      if (registering) {
+        const name = document.getElementById("nameInput").value.trim();
+        if (!name) {
+          showToast("Ingresa tu nombre para crear la cuenta.");
+          return;
+        }
+        // Cuenta de demostración. No almacenar contraseñas en una app real.
+        currentUser = {
+          name,
+          email,
+          shareAttendance: document.getElementById("privacyInput").checked
+        };
+        saveUser();
+        showToast("¡Cuenta creada! Ya puedes explorar eventos.");
+      } else {
+        // Login simulado: cualquier correo y contraseña válidos permiten entrar.
+        const savedUser = JSON.parse(localStorage.getItem("planazoUser") || "null");
+        if (savedUser && savedUser.email === email) {
+          currentUser = savedUser;
+          showToast(`¡Bienvenido/a, ${currentUser.name}!`);
+        } else {
+          // Permite probar el prototipo sin tener que registrar previamente.
+          currentUser = { name: email.split("@")[0], email, shareAttendance: true };
+          saveUser();
+          showToast("Sesión de demostración iniciada.");
+        }
+        saveUser();
+      }
+
+      updateNavigation();
+      closeAuthModal();
+      renderEvents();
+      document.getElementById("authForm").reset();
+    });
+
+    /* =========================================================
+       5. Confirmación de asistencia
+       El estado se alterna y queda guardado en el navegador.
+       ========================================================= */
+    eventGrid.addEventListener("click", event => {
+      const button = event.target.closest("button[data-event-id]");
+      if (!button) return;
+
+      if (!currentUser) {
+        showToast("Inicia sesión o crea una cuenta para confirmar asistencia.");
+        openAuthModal("login");
+        return;
+      }
+
+      const eventId = Number(button.dataset.eventId);
+      if (attendingIds.includes(eventId)) {
+        attendingIds = attendingIds.filter(id => id !== eventId);
+        showToast("Quitaste tu confirmación de asistencia.");
+      } else {
+        attendingIds.push(eventId);
+        showToast(currentUser.shareAttendance
+          ? "¡Listo! Tu asistencia quedó confirmada."
+          : "Asistencia confirmada. Tu actividad se mantiene privada.");
+      }
+      saveAttendance();
+      renderEvents();
+    });
+
+    /* =========================================================
+       6. Eventos de interacción: filtros, modal y navegación
+       ========================================================= */
+    ["searchInput", "locationFilter", "dateFilter", "categoryFilter"].forEach(id => {
+      document.getElementById(id).addEventListener("input", renderEvents);
+      document.getElementById(id).addEventListener("change", renderEvents);
+    });
+
+    document.getElementById("clearFilters").addEventListener("click", () => {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("locationFilter").value = "";
+      document.getElementById("dateFilter").value = "";
+      document.getElementById("categoryFilter").value = "";
+      renderEvents();
+    });
+
+    authButton.addEventListener("click", () => {
+      if (currentUser) {
+        currentUser = null;
+        localStorage.removeItem("planazoUser");
+        updateNavigation();
+        renderEvents();
+        showToast("Has cerrado tu sesión.");
+      } else {
+        openAuthModal("login");
+      }
+    });
+
+    document.getElementById("loginTab").addEventListener("click", () => setAuthMode("login"));
+    document.getElementById("registerTab").addEventListener("click", () => setAuthMode("register"));
+    document.getElementById("closeModal").addEventListener("click", closeAuthModal);
+    authModal.addEventListener("click", event => {
+      if (event.target === authModal) closeAuthModal();
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") closeAuthModal();
+    });
+
+    /* Mensaje temporal de confirmación para acciones del prototipo. */
+    let toastTimeout;
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => toast.classList.remove("show"), 2800);
+    }
+
+    /* Inicialización de la interfaz con los datos guardados localmente. */
+    updateNavigation();
+    renderEvents();
+  </script>
+</body>
+</html>
